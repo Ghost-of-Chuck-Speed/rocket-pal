@@ -412,14 +412,15 @@ async def run(user_text: str, history: list[HistoryMessage]) -> str:
                 messages.append({"role": "user", "content": tool_results})
                 continue
 
-            text = _extract_text(output_msg)
-            if text:
-                return text
             if stop_reason == "max_tokens":
                 return (
                     "My response was cut off before I could produce an answer. "
                     "Please try again."
                 )
+
+            text = _extract_text(output_msg)
+            if text:
+                return text
             logger.warning("Bedrock returned stop reason %r without text", stop_reason)
             return _EMPTY_RESPONSE
 
