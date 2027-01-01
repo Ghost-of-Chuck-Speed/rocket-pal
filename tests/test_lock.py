@@ -55,6 +55,15 @@ async def test_renew_only_when_owned(mock_redis):
 
 
 @pytest.mark.asyncio
+async def test_renew_loop_stops_when_ownership_is_lost():
+    with (
+        patch("app.lock.asyncio.sleep", new=AsyncMock()),
+        patch("app.lock.renew", new=AsyncMock(return_value=False)),
+    ):
+        await lock._renew_loop("user-001", "token")
+
+
+@pytest.mark.asyncio
 async def test_hold_yields_false_when_lock_is_unavailable():
     with (
         patch("app.lock.acquire", new=AsyncMock(return_value=None)),
