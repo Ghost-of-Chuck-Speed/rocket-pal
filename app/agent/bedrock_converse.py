@@ -6,7 +6,7 @@ Bypasses boto3/SigV4 entirely — the Bedrock API key is a Bearer token.
 import asyncio
 import json
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Coroutine
 from typing import Any
 
 import httpx
@@ -149,7 +149,7 @@ _TOOL_SPECS: list[dict[str, Any]] = [
     },
 ]
 
-_TOOLS: dict[str, Callable[..., Awaitable[Any]]] = {
+_TOOLS: dict[str, Callable[..., Coroutine[Any, Any, Any]]] = {
     "search_code": search_code,
     "read_file": read_file,
     "list_repo_files": list_repo_files,
