@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import httpx
 import pytest
@@ -6,12 +6,12 @@ import pytest
 from app.rocketchat import post_message
 
 
-def _mock_client(response: httpx.Response) -> MagicMock:
+def _mock_client(response: httpx.Response) -> AsyncMock:
     client = AsyncMock()
     client.post.return_value = response
-    context = MagicMock()
-    context.__aenter__ = AsyncMock(return_value=client)
-    context.__aexit__ = AsyncMock(return_value=None)
+    context = AsyncMock()
+    context.__aenter__.return_value = client
+    context.__aexit__.return_value = None
     return context
 
 
