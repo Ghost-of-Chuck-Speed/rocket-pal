@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -19,5 +20,3 @@ class RocketChatWebhook(BaseModel):
 class HistoryMessage(BaseModel):
     role: str  # "user" or "assistant"
     content: str
-
-
