@@ -8,7 +8,7 @@ import asyncio
 import logging
 import uuid
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from app.redis_client import get_redis
 
@@ -51,9 +51,7 @@ async def release(user_id: str, token: str) -> bool:
 
 async def renew(user_id: str, token: str) -> bool:
     """Extend the lock TTL only if *token* still owns it."""
-    renewed = await get_redis().eval(
-        _RENEW_SCRIPT, 1, _key(user_id), token, _LOCK_TTL
-    )
+    renewed = await get_redis().eval(_RENEW_SCRIPT, 1, _key(user_id), token, _LOCK_TTL)
     return bool(renewed)
 
 
@@ -87,10 +85,8 @@ async def hold(user_id: str) -> AsyncIterator[bool]:
         yield True
     finally:
         renewal_task.cancel()
-        try:
+        with suppress(asyncio.CancelledError):
             await renewal_task
-        except asyncio.CancelledError:
-            pass
 
         try:
             released = await release(user_id, token)
