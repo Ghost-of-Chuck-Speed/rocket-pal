@@ -7,8 +7,9 @@ losing the lock when they exceed the key's safety TTL.
 import asyncio
 import logging
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager, suppress
+from typing import Protocol, cast
 
 from app.redis_client import get_redis
 
@@ -32,6 +33,17 @@ return 0
 """
 
 
+class _LockRedis(Protocol):
+    """Typed subset of the Redis client used for lock scripts."""
+
+    def eval(
+        self,
+        script: str,
+        numkeys: int,
+        *keys_and_args: str | int,
+    ) -> Awaitable[object]: ...
+
+
 def _key(user_id: str) -> str:
     return f"{_KEY_PREFIX}{user_id}"
 
@@ -45,13 +57,15 @@ async def acquire(user_id: str) -> str | None:
 
 async def release(user_id: str, token: str) -> bool:
     """Release the lock only if *token* still owns it."""
-    released = await get_redis().eval(_RELEASE_SCRIPT, 1, _key(user_id), token)
+    redis = cast(_LockRedis, get_redis())
+    released = await redis.eval(_RELEASE_SCRIPT, 1, _key(user_id), token)
     return bool(released)
 
 
 async def renew(user_id: str, token: str) -> bool:
     """Extend the lock TTL only if *token* still owns it."""
-    renewed = await get_redis().eval(_RENEW_SCRIPT, 1, _key(user_id), token, _LOCK_TTL)
+    redis = cast(_LockRedis, get_redis())
+    renewed = await redis.eval(_RENEW_SCRIPT, 1, _key(user_id), token, _LOCK_TTL)
     return bool(renewed)
 
 
