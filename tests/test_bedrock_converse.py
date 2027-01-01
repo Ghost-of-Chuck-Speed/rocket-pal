@@ -174,6 +174,29 @@ async def test_run_handles_empty_model_response():
 
 
 @pytest.mark.asyncio
+async def test_run_does_not_return_partial_text_when_token_limit_is_reached():
+    response = _response(
+        200,
+        {
+            "stopReason": "max_tokens",
+            "output": {
+                "message": {
+                    "role": "assistant",
+                    "content": [{"text": "This answer was truncated"}],
+                }
+            },
+        },
+    )
+    fake_client = _FakeAsyncClient(response)
+
+    with patch.object(bedrock_converse.httpx, "AsyncClient", return_value=fake_client):
+        result = await run("hello", [])
+
+    assert "cut off" in result
+    assert "This answer was truncated" not in result
+
+
+@pytest.mark.asyncio
 async def test_run_handles_malformed_model_response():
     response = _response(200, {"unexpected": True})
     fake_client = _FakeAsyncClient(response)
