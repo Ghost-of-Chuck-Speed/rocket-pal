@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     # ── Agent loop ────────────────────────────────────────────────────────────
     # Max tool-call iterations before the agent gives up
     agent_max_iterations: int = 25
+    # Total wall-clock budget for a complete agent run (seconds)
+    agent_total_timeout_seconds: float = 300.0
 
     # ── Bedrock HTTP resilience ───────────────────────────────────────────────
     # Retries are in addition to the initial request.

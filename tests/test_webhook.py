@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, patch
 
@@ -93,6 +94,63 @@ async def test_handle_replaces_empty_model_response(rc_webhook_payload):
         await _handle(payload)
 
     assert "empty response" in mock_post.await_args.args[1]
+
+
+@pytest.mark.asyncio
+async def test_handle_times_out_long_running_agent(rc_webhook_payload):
+    payload = RocketChatWebhook(**rc_webhook_payload)
+    cancelled = asyncio.Event()
+
+    async def slow_run(user_text, history):
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        return "late answer"
+
+    with (
+        patch("app.main.lock.hold", new=_acquired_lock),
+        patch("app.main.history.get", new=AsyncMock(return_value=[])),
+        patch("app.main.runner.run", new=slow_run),
+        patch("app.main.settings.agent_total_timeout_seconds", 0.01),
+        patch("app.main.post_message", new=AsyncMock()) as mock_post,
+        patch("app.main.history.append", new=AsyncMock()) as mock_append,
+    ):
+        await _handle(payload)
+
+    assert cancelled.is_set()
+    assert "took too long" in mock_post.await_args.args[1]
+    mock_append.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_handle_times_out_history_retrieval(rc_webhook_payload):
+    payload = RocketChatWebhook(**rc_webhook_payload)
+    cancelled = asyncio.Event()
+
+    async def slow_get(user_id, channel_id):
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        return []
+
+    with (
+        patch("app.main.lock.hold", new=_acquired_lock),
+        patch("app.main.history.get", new=slow_get),
+        patch("app.main.runner.run", new=AsyncMock(return_value="answer")) as mock_run,
+        patch("app.main.settings.agent_total_timeout_seconds", 0.01),
+        patch("app.main.post_message", new=AsyncMock()) as mock_post,
+        patch("app.main.history.append", new=AsyncMock()) as mock_append,
+    ):
+        await _handle(payload)
+
+    assert cancelled.is_set()
+    assert "took too long" in mock_post.await_args.args[1]
+    mock_run.assert_not_awaited()
+    mock_append.assert_not_awaited()
 
 
 @pytest.mark.asyncio

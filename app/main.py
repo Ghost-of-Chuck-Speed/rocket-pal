@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import secrets
 
@@ -16,6 +17,10 @@ app = FastAPI(title="rocket-pal", docs_url=None, redoc_url=None)
 
 _ERROR_MESSAGE = "_Something went wrong — please try again._"
 _EMPTY_RESPONSE = "I received an empty response from the AI backend. Please try again."
+_TIMEOUT_MESSAGE = (
+    "_This request took too long and was stopped. Any GitHub operation already in "
+    "progress may still complete; please check before retrying._"
+)
 
 
 def _valid_webhook_token(token: str) -> bool:
@@ -28,6 +33,11 @@ def _valid_webhook_token(token: str) -> bool:
 @app.get("/healthz")
 async def healthz() -> dict[str, str]:
     return {"status": "ok"}
+
+
+async def _run_agent(user_text: str, user_id: str, channel_id: str) -> str:
+    hist = await history.get(user_id, channel_id)
+    return await runner.run(user_text, hist)
 
 
 @app.post("/webhook", status_code=status.HTTP_200_OK)
@@ -67,8 +77,26 @@ async def _handle(payload: RocketChatWebhook) -> None:
 
         try:
             try:
-                hist = await history.get(user_id, channel_id)
-                response = await runner.run(user_text, hist)
+                response = await asyncio.wait_for(
+                    _run_agent(user_text, user_id, channel_id),
+                    timeout=settings.agent_total_timeout_seconds,
+                )
+            except TimeoutError:
+                logger.error(
+                    "Agent request timed out after %.1f seconds for user %s in channel %s",
+                    settings.agent_total_timeout_seconds,
+                    user_id,
+                    channel_id,
+                )
+                try:
+                    await post_message(channel_id, _TIMEOUT_MESSAGE)
+                except Exception:
+                    logger.exception(
+                        "Failed to post timeout message for user %s in channel %s",
+                        user_id,
+                        channel_id,
+                    )
+                return
             except Exception:
                 logger.exception("Agent error for user %s", user_id)
                 try:
