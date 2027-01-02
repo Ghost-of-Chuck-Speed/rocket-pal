@@ -7,22 +7,22 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
-    # ── AI provider ───────────────────────────────────────────────────────────────────
+    # ── AI provider ─────────────────────────────────────────────────────────────
     provider: Literal["anthropic", "bedrock"] = "bedrock"
     # Set in ConfigMap / env — cluster admins control this, not end users.
     # Bedrock model IDs e.g. "anthropic.claude-3-5-sonnet-20241022-v2:0"
     # Anthropic model IDs e.g. "claude-3-5-sonnet-20241022"
     model_id: str = "anthropic.claude-3-5-sonnet-20241022-v2:0"
 
-    # ── AWS ──────────────────────────────────────────────────────────────────────────
+    # ── AWS ─────────────────────────────────────────────────────────────────────
     aws_region: str = "us-east-1"
     # Bedrock API key (Bearer token) — service-scoped, stored in K8s Secret
     aws_bearer_token: str = ""
 
-    # ── Anthropic direct (provider=anthropic only) ────────────────────────────────────
+    # ── Anthropic direct (provider=anthropic only) ───────────────────────────────
     anthropic_api_key: str = ""
 
-    # ── Rocket.Chat ───────────────────────────────────────────────────────────────────
+    # ── Rocket.Chat ──────────────────────────────────────────────────────────────
     rocketchat_url: str = "http://rocketchat-rocketchat.rocketchat.svc.cluster.local:3000"
     rocketchat_bot_token: str = ""
     rocketchat_bot_user_id: str = ""
@@ -33,27 +33,29 @@ class Settings(BaseSettings):
     # Outgoing webhook token RC sends with every request — validate this
     rocketchat_webhook_token: str = ""
 
-    # ── Redis ─────────────────────────────────────────────────────────────────────────
+    # ── Redis ───────────────────────────────────────────────────────────────────
     redis_url: str = "redis://redis:6379/0"
 
-    # ── Conversation history ──────────────────────────────────────────────────────────
+    # ── Conversation history ────────────────────────────────────────────────────
     # Max user+assistant message pairs kept per user; oldest dropped beyond this
     history_max_pairs: int = 10
     # Redis TTL for history (seconds) — default 24 h
     history_ttl_seconds: int = 86400
 
-    # ── Agent loop ────────────────────────────────────────────────────────────────────
+    # ── Agent loop ──────────────────────────────────────────────────────────────
     # Max tool-call iterations before the agent gives up
     agent_max_iterations: int = 25
+    # Total wall-clock budget for a complete agent run (seconds)
+    agent_total_timeout_seconds: float = 300.0
 
-    # ── Bedrock HTTP resilience ───────────────────────────────────────────────────────
+    # ── Bedrock HTTP resilience ─────────────────────────────────────────────────
     # Retries are in addition to the initial request.
     bedrock_request_timeout_seconds: float = 120.0
     bedrock_max_retries: int = 2
     bedrock_retry_base_seconds: float = 1.0
     bedrock_retry_max_seconds: float = 8.0
 
-    # ── GitHub ────────────────────────────────────────────────────────────────────────
+    # ── GitHub ──────────────────────────────────────────────────────────────────
     github_token: str = ""
     # Comma-separated owner/repo allowlist for branch, commit, and PR writes.
     # Empty means all write operations are disabled.
@@ -80,5 +82,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-
-
