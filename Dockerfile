@@ -1,6 +1,6 @@
 FROM cgr.dev/chainguard/python:latest-dev AS builder
 WORKDIR /home/nonroot
-COPY pyproject.toml ./
+COPY pyproject.toml .
 RUN pip install --no-cache-dir --target=/home/nonroot/packages .
 
 FROM cgr.dev/chainguard/python:latest
