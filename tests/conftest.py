@@ -1,9 +1,10 @@
+import os
+from unittest.mock import AsyncMock
+
 import pytest
-from unittest.mock import AsyncMock, MagicMock
 from fastapi.testclient import TestClient
 
 # Minimal env so Settings doesn't fail on import during tests
-import os
 os.environ.setdefault("ROCKETCHAT_BOT_TOKEN", "test-token")
 os.environ.setdefault("ROCKETCHAT_BOT_USER_ID", "bot-uid")
 os.environ.setdefault("ROCKETCHAT_WEBHOOK_TOKEN", "webhook-secret")
