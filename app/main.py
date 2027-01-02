@@ -72,14 +72,17 @@ async def _handle(payload: RocketChatWebhook) -> None:
 
         try:
             try:
-                hist = await history.get(user_id, channel_id)
+                async def run_with_history() -> str:
+                    hist = await history.get(user_id, channel_id)
+                    return await runner.run(user_text, hist)
+
                 response = await asyncio.wait_for(
-                    runner.run(user_text, hist),
+                    run_with_history(),
                     timeout=settings.agent_total_timeout_seconds,
                 )
             except TimeoutError:
                 logger.error(
-                    "Agent run timed out after %.1f seconds for user %s in channel %s",
+                    "Agent request timed out after %.1f seconds for user %s in channel %s",
                     settings.agent_total_timeout_seconds,
                     user_id,
                     channel_id,
