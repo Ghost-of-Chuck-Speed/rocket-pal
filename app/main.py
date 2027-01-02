@@ -35,6 +35,11 @@ async def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
+async def _run_agent(user_text: str, user_id: str, channel_id: str) -> str:
+    hist = await history.get(user_id, channel_id)
+    return await runner.run(user_text, hist)
+
+
 @app.post("/webhook", status_code=status.HTTP_200_OK)
 async def webhook(payload: RocketChatWebhook, background_tasks: BackgroundTasks) -> dict[str, str]:
     if not _valid_webhook_token(payload.token):
@@ -72,12 +77,8 @@ async def _handle(payload: RocketChatWebhook) -> None:
 
         try:
             try:
-                async def run_with_history() -> str:
-                    hist = await history.get(user_id, channel_id)
-                    return await runner.run(user_text, hist)
-
                 response = await asyncio.wait_for(
-                    run_with_history(),
+                    _run_agent(user_text, user_id, channel_id),
                     timeout=settings.agent_total_timeout_seconds,
                 )
             except TimeoutError:
